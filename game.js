@@ -47,8 +47,30 @@ function update(dt) {
 function render() {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-  // contenido de cada pantalla — se irá completando en pasos siguientes
+
+  if (state.screen === 'title')    renderTitle();
 }
+
+// --- Pantalla de título ---
+function renderTitle() {
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+
+  ctx.font = 'bold 64px monospace';
+  ctx.fillText('ARKANOID', CANVAS_W / 2, CANVAS_H / 2 - 40);
+
+  ctx.font = '20px monospace';
+  ctx.fillText('Presioná para jugar', CANVAS_W / 2, CANVAS_H / 2 + 20);
+}
+
+// --- Inputs para pantalla de título ---
+function onTitleInput() {
+  if (state.screen !== 'title') return;
+  state.screen = 'playing';
+}
+
+canvas.addEventListener('click', onTitleInput);
+document.addEventListener('keydown', onTitleInput);
 
 // --- Arranque ---
 loadSpritesheet(() => {
