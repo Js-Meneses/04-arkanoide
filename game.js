@@ -101,6 +101,7 @@ function updatePaddle(dt) {
 function update(dt) {
   if (state.screen === 'playing') {
     updatePaddle(dt);
+    updateBall(dt);
   }
 }
 
@@ -114,6 +115,9 @@ function render() {
 
 function renderPlaying() {
   drawSprite(ctx, 'paddle', paddle.x, paddle.y, paddle.width, paddle.height);
+  drawSprite(ctx, 'ball',
+    ball.x - ball.radius, ball.y - ball.radius,
+    ball.radius * 2, ball.radius * 2);
 }
 
 // --- Pantalla de título ---
@@ -134,6 +138,7 @@ function startGame() {
   state.score  = 0;
   state.lives  = 3;
   initPaddle();
+  initBall();
 }
 
 function onTitleInput() {
