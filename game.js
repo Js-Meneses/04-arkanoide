@@ -191,8 +191,32 @@ function render() {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-  if (state.screen === 'title')   renderTitle();
-  if (state.screen === 'playing') renderPlaying();
+  if (state.screen === 'title')    renderTitle();
+  if (state.screen === 'playing')  renderPlaying();
+  if (state.screen === 'gameover') renderGameOver();
+}
+
+// --- Pantalla de Game Over ---
+function renderGameOver() {
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#f33';
+  ctx.font = 'bold 56px monospace';
+  ctx.fillText('GAME OVER', CANVAS_W / 2, CANVAS_H / 2 - 60);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '22px monospace';
+  ctx.fillText(`Puntaje: ${state.score}`, CANVAS_W / 2, CANVAS_H / 2);
+
+  // Botón Reintentar
+  const bw = 200, bh = 44;
+  const bx = CANVAS_W / 2 - bw / 2;
+  const by = CANVAS_H / 2 + 40;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText('Reintentar', CANVAS_W / 2, by + 29);
 }
 
 function renderPlaying() {
@@ -233,7 +257,16 @@ function onTitleInput() {
 }
 
 canvas.addEventListener('click', onTitleInput);
-document.addEventListener('keydown', onTitleInput);
+document.addEventListener('keydown', e => {
+  onTitleInput(e);
+  if (e.key === 'Enter') {
+    if (state.screen === 'gameover') startGame();
+  }
+});
+
+canvas.addEventListener('click', () => {
+  if (state.screen === 'gameover') startGame();
+});
 
 // --- Mouse: mover paddle ---
 canvas.addEventListener('mousemove', e => {
