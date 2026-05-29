@@ -1,6 +1,6 @@
 # 01-arkanoid-mvp
 
-- **Estado:** approve
+- **Estado:** implement
 - **Fecha:** 2026-05-29
 - **Dependencias:** ninguna (spec inicial)
 - **Objetivo:** Implementar un juego de Arkanoid jugable en el navegador con un nivel fijo, tres vidas, puntuación básica y pantallas de título, victoria y game over.
@@ -108,20 +108,20 @@ Orden de filas por color: `gray, red, yellow, cyan, magenta, hotpink, green`.
 
 ## Criterios de aceptación
 
-- [ ] Al abrir `index.html` en el navegador se muestra la pantalla de título con el texto "ARKANOID" y "Presioná para jugar"
-- [ ] Al hacer clic o presionar cualquier tecla desde la pantalla de título, el juego comienza
-- [ ] La grilla muestra 7 filas × 11 columnas de bloques con los 7 colores del spritesheet
-- [ ] El paddle se mueve con el mouse y con las teclas ← → de forma simultánea sin conflictos
-- [ ] El paddle no sale de los bordes del canvas
-- [ ] La pelota se lanza automáticamente al iniciar cada vida
-- [ ] La pelota rebota correctamente en paredes, techo y paddle
-- [ ] Al golpear un bloque, este desaparece y se suman 10 puntos al marcador
-- [ ] El HUD muestra el puntaje actual y las vidas restantes en todo momento durante el juego
-- [ ] Al perder una vida la pelota se relanza automáticamente; el marcador no se reinicia
-- [ ] Al llegar a 0 vidas aparece la pantalla de Game Over con botón "Reintentar"
-- [ ] "Reintentar" con clic o Enter reinicia el juego completo (score, vidas y bloques)
-- [ ] Al destruir todos los bloques aparece la pantalla de Victoria con botón "Jugar de nuevo"
-- [ ] "Jugar de nuevo" con clic o Enter reinicia el juego completo
+- [x] Al abrir `index.html` en el navegador se muestra la pantalla de título con el texto "ARKANOID" y "Presioná para jugar"
+- [x] Al hacer clic o presionar cualquier tecla desde la pantalla de título, el juego comienza
+- [x] La grilla muestra 7 filas × 11 columnas de bloques con los 7 colores del spritesheet
+- [x] El paddle se mueve con el mouse y con las teclas ← → de forma simultánea sin conflictos
+- [x] El paddle no sale de los bordes del canvas
+- [x] La pelota se lanza automáticamente al iniciar cada vida
+- [x] La pelota rebota correctamente en paredes, techo y paddle
+- [x] Al golpear un bloque, este desaparece y se suman 10 puntos al marcador
+- [x] El HUD muestra el puntaje actual y las vidas restantes en todo momento durante el juego
+- [x] Al perder una vida la pelota se relanza automáticamente; el marcador no se reinicia
+- [x] Al llegar a 0 vidas aparece la pantalla de Game Over con botón "Reintentar"
+- [x] "Reintentar" con clic o Enter reinicia el juego completo (score, vidas y bloques)
+- [x] Al destruir todos los bloques aparece la pantalla de Victoria con botón "Jugar de nuevo"
+- [x] "Jugar de nuevo" con clic o Enter reinicia el juego completo
 
 ## Decisiones tomadas y descartadas
 

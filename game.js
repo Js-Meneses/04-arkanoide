@@ -26,9 +26,10 @@ let state = {
   lives: 3,
 };
 
-const PADDLE_W = 80;
+const PADDLE_W = 96;
 const PADDLE_H = 16;
 const PADDLE_Y = CANVAS_H - 40;
+const MIN_VY   = BALL_SPEED * 0.3; // evita trayectorias casi horizontales
 
 const BALL_RADIUS = 8;
 
@@ -136,7 +137,23 @@ function collideBallBlocks() {
     } else {
       ball.vy = -ball.vy;
     }
+    clampBallSpeed();
     break; // un bloque por frame evita rebotes dobles
+  }
+}
+
+function clampBallSpeed() {
+  // Mantiene velocidad constante y evita trayectorias casi horizontales
+  const speed = Math.hypot(ball.vx, ball.vy);
+  if (speed > 0) {
+    ball.vx = (ball.vx / speed) * BALL_SPEED;
+    ball.vy = (ball.vy / speed) * BALL_SPEED;
+  }
+  if (Math.abs(ball.vy) < MIN_VY) {
+    ball.vy = ball.vy < 0 ? -MIN_VY : MIN_VY;
+    const newSpeed = Math.hypot(ball.vx, ball.vy);
+    ball.vx = (ball.vx / newSpeed) * BALL_SPEED;
+    ball.vy = (ball.vy / newSpeed) * BALL_SPEED;
   }
 }
 
@@ -148,15 +165,18 @@ function updateBall(dt) {
   if (ball.x - ball.radius < 0) {
     ball.x = ball.radius;
     ball.vx = Math.abs(ball.vx);
+    clampBallSpeed();
   } else if (ball.x + ball.radius > CANVAS_W) {
     ball.x = CANVAS_W - ball.radius;
     ball.vx = -Math.abs(ball.vx);
+    clampBallSpeed();
   }
 
   // Rebote techo
   if (ball.y - ball.radius < 0) {
     ball.y = ball.radius;
     ball.vy = Math.abs(ball.vy);
+    clampBallSpeed();
   }
 }
 
