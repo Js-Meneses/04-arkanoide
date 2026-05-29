@@ -93,6 +93,53 @@ function initBall() {
   };
 }
 
+function collideBallPaddle() {
+  const r = ball.radius;
+  if (
+    ball.vy > 0 &&
+    ball.x + r > paddle.x &&
+    ball.x - r < paddle.x + paddle.width &&
+    ball.y + r > paddle.y &&
+    ball.y - r < paddle.y + paddle.height
+  ) {
+    // Ángulo de rebote según punto de impacto en el paddle (-1 a 1)
+    const impact = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+    const angle  = impact * 60 * (Math.PI / 180); // max ±60°
+    ball.vx = BALL_SPEED * Math.sin(angle);
+    ball.vy = -BALL_SPEED * Math.cos(angle);
+    ball.y  = paddle.y - r;
+  }
+}
+
+function collideBallBlocks() {
+  const r = ball.radius;
+  for (const b of blocks) {
+    if (!b.alive) continue;
+    if (
+      ball.x + r < b.x || ball.x - r > b.x + b.width ||
+      ball.y + r < b.y || ball.y - r > b.y + b.height
+    ) continue;
+
+    b.alive = false;
+    state.score += POINTS_PER_BLOCK;
+
+    // Determinar eje de colisión por menor solapamiento
+    const overlapLeft   = (ball.x + r) - b.x;
+    const overlapRight  = (b.x + b.width) - (ball.x - r);
+    const overlapTop    = (ball.y + r) - b.y;
+    const overlapBottom = (b.y + b.height) - (ball.y - r);
+    const minH = Math.min(overlapLeft, overlapRight);
+    const minV = Math.min(overlapTop, overlapBottom);
+
+    if (minH < minV) {
+      ball.vx = -ball.vx;
+    } else {
+      ball.vy = -ball.vy;
+    }
+    break; // un bloque por frame evita rebotes dobles
+  }
+}
+
 function updateBall(dt) {
   ball.x += ball.vx * dt;
   ball.y += ball.vy * dt;
@@ -123,6 +170,8 @@ function update(dt) {
   if (state.screen === 'playing') {
     updatePaddle(dt);
     updateBall(dt);
+    collideBallPaddle();
+    collideBallBlocks();
   }
 }
 
