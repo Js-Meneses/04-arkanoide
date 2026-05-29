@@ -1,6 +1,6 @@
 # 01-arkanoid-mvp
 
-- **Estado:** Draft
+- **Estado:** approve
 - **Fecha:** 2026-05-29
 - **Dependencias:** ninguna (spec inicial)
 - **Objetivo:** Implementar un juego de Arkanoid jugable en el navegador con un nivel fijo, tres vidas, puntuación básica y pantallas de título, victoria y game over.
