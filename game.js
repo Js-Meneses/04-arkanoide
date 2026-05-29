@@ -177,6 +177,12 @@ function checkBallOut() {
   }
 }
 
+function checkVictory() {
+  if (blocks.every(b => !b.alive)) {
+    state.screen = 'victory';
+  }
+}
+
 function update(dt) {
   if (state.screen === 'playing') {
     updatePaddle(dt);
@@ -184,6 +190,7 @@ function update(dt) {
     collideBallPaddle();
     collideBallBlocks();
     checkBallOut();
+    checkVictory();
   }
 }
 
@@ -194,6 +201,30 @@ function render() {
   if (state.screen === 'title')    renderTitle();
   if (state.screen === 'playing')  renderPlaying();
   if (state.screen === 'gameover') renderGameOver();
+  if (state.screen === 'victory')  renderVictory();
+}
+
+// --- Pantalla de Victoria ---
+function renderVictory() {
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#0f0';
+  ctx.font = 'bold 56px monospace';
+  ctx.fillText('¡VICTORIA!', CANVAS_W / 2, CANVAS_H / 2 - 60);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '22px monospace';
+  ctx.fillText(`Puntaje: ${state.score}`, CANVAS_W / 2, CANVAS_H / 2);
+
+  // Botón Jugar de nuevo
+  const bw = 220, bh = 44;
+  const bx = CANVAS_W / 2 - bw / 2;
+  const by = CANVAS_H / 2 + 40;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText('Jugar de nuevo', CANVAS_W / 2, by + 29);
 }
 
 // --- Pantalla de Game Over ---
@@ -260,12 +291,12 @@ canvas.addEventListener('click', onTitleInput);
 document.addEventListener('keydown', e => {
   onTitleInput(e);
   if (e.key === 'Enter') {
-    if (state.screen === 'gameover') startGame();
+    if (state.screen === 'gameover' || state.screen === 'victory') startGame();
   }
 });
 
 canvas.addEventListener('click', () => {
-  if (state.screen === 'gameover') startGame();
+  if (state.screen === 'gameover' || state.screen === 'victory') startGame();
 });
 
 // --- Mouse: mover paddle ---
