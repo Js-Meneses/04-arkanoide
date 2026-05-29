@@ -166,12 +166,24 @@ function updatePaddle(dt) {
   paddle.x = Math.max(0, Math.min(CANVAS_W - paddle.width, paddle.x));
 }
 
+function checkBallOut() {
+  if (ball.y - ball.radius > CANVAS_H) {
+    state.lives -= 1;
+    if (state.lives <= 0) {
+      state.screen = 'gameover';
+    } else {
+      initBall();
+    }
+  }
+}
+
 function update(dt) {
   if (state.screen === 'playing') {
     updatePaddle(dt);
     updateBall(dt);
     collideBallPaddle();
     collideBallBlocks();
+    checkBallOut();
   }
 }
 
