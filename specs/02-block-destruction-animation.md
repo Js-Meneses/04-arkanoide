@@ -1,6 +1,6 @@
 # 02-block-destruction-animation
 
-- **Estado:** Approved
+- **Estado:** Implement
 - **Fecha:** 2026-05-29
 - **Dependencias:** 01-arkanoid-mvp
 - **Objetivo:** Reproducir una animación de explosión por color en el lugar de cada bloque destruido, usando los frames ya disponibles en el spritesheet.

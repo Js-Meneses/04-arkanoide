@@ -9,6 +9,9 @@ const BLOCK_W        = 40;
 const BLOCK_H        = 20;
 const POINTS_PER_BLOCK = 10;
 
+const BASE_SPEEDS     = [200, 250, 310]; // px/s base por nivel
+const SPEED_INCREMENT = 3;              // px/s extra por bloque destruido
+
 const BLOCK_COLORS = ['gray', 'red', 'yellow', 'cyan', 'magenta', 'hotpink', 'green'];
 const BLOCK_OFFSET_X = (CANVAS_W - BLOCK_COLS * BLOCK_W) / 2;  // centrado horizontal
 const BLOCK_OFFSET_Y = 60;                                       // margen superior
@@ -33,10 +36,14 @@ const MIN_VY   = BALL_SPEED * 0.3; // evita trayectorias casi horizontales
 
 const BALL_RADIUS = 8;
 
-let ball       = {};
-let paddle     = {};
-let blocks     = [];
-let explosions = [];
+let ball            = {};
+let paddle          = {};
+let blocks          = [];
+let explosions      = [];
+let currentLevel    = 0;
+let blocksDestroyed = 0;
+let audioCtx        = null;
+let sounds          = { bounce: null, break: null };
 
 // --- Teclado ---
 const keys = {};
@@ -66,17 +73,20 @@ function initPaddle() {
   };
 }
 
-function initBlocks() {
+function loadLevel(index) {
   blocks = [];
-  for (let row = 0; row < BLOCK_ROWS; row++) {
-    const color = BLOCK_COLORS[row];
-    for (let col = 0; col < BLOCK_COLS; col++) {
+  const layout = LEVELS[index];
+  for (let row = 0; row < layout.length; row++) {
+    for (let col = 0; col < layout[row].length; col++) {
+      const color = layout[row][col];
+      if (color === null) continue;
       blocks.push({
         x:      BLOCK_OFFSET_X + col * BLOCK_W,
         y:      BLOCK_OFFSET_Y + row * BLOCK_H,
         width:  BLOCK_W,
         height: BLOCK_H,
         color,
+        hits:   color === 'gray' ? 2 : 1,
         alive:  true,
       });
     }
@@ -86,11 +96,12 @@ function initBlocks() {
 function initBall() {
   // Ángulo entre -45° y 45° hacia arriba desde el centro
   const angle = (Math.random() * 90 - 45) * (Math.PI / 180);
+  const spd   = effectiveBallSpeed();
   ball = {
     x:  CANVAS_W / 2,
     y:  PADDLE_Y - BALL_RADIUS - 2,
-    vx: BALL_SPEED * Math.sin(angle),
-    vy: -BALL_SPEED * Math.cos(angle),
+    vx: spd * Math.sin(angle),
+    vy: -spd * Math.cos(angle),
     radius: BALL_RADIUS,
   };
 }
@@ -107,8 +118,9 @@ function collideBallPaddle() {
     // Ángulo de rebote según punto de impacto en el paddle (-1 a 1)
     const impact = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
     const angle  = impact * 60 * (Math.PI / 180); // max ±60°
-    ball.vx = BALL_SPEED * Math.sin(angle);
-    ball.vy = -BALL_SPEED * Math.cos(angle);
+    const spd    = effectiveBallSpeed();
+    ball.vx = spd * Math.sin(angle);
+    ball.vy = -spd * Math.cos(angle);
     ball.y  = paddle.y - r;
   }
 }
@@ -122,9 +134,21 @@ function collideBallBlocks() {
       ball.y + r < b.y || ball.y - r > b.y + b.height
     ) continue;
 
-    b.alive = false;
-    state.score += POINTS_PER_BLOCK;
-    explosions.push({ x: b.x, y: b.y, w: b.width, h: b.height, color: b.color, frame: 0, elapsed: 0 });
+    b.hits -= 1;
+
+    if (b.hits > 0) {
+      // Bloque gris dañado: cambia visualmente a rojo y sobrevive
+      b.color = 'red';
+      playSound(sounds.bounce);
+    } else {
+      // Bloque destruido
+      b.alive = false;
+      state.score += POINTS_PER_BLOCK;
+      explosions.push({ x: b.x, y: b.y, w: b.width, h: b.height, color: b.color, frame: 0, elapsed: 0 });
+      blocksDestroyed += 1;
+      clampBallSpeed(); // aplica la nueva velocidad efectiva
+      playSound(sounds.break);
+    }
 
     // Determinar eje de colisión por menor solapamiento
     const overlapLeft   = (ball.x + r) - b.x;
@@ -139,23 +163,26 @@ function collideBallBlocks() {
     } else {
       ball.vy = -ball.vy;
     }
-    clampBallSpeed();
     break; // un bloque por frame evita rebotes dobles
   }
 }
 
+function effectiveBallSpeed() {
+  return BASE_SPEEDS[currentLevel] + blocksDestroyed * SPEED_INCREMENT;
+}
+
 function clampBallSpeed() {
-  // Mantiene velocidad constante y evita trayectorias casi horizontales
+  const target = effectiveBallSpeed();
   const speed = Math.hypot(ball.vx, ball.vy);
   if (speed > 0) {
-    ball.vx = (ball.vx / speed) * BALL_SPEED;
-    ball.vy = (ball.vy / speed) * BALL_SPEED;
+    ball.vx = (ball.vx / speed) * target;
+    ball.vy = (ball.vy / speed) * target;
   }
   if (Math.abs(ball.vy) < MIN_VY) {
     ball.vy = ball.vy < 0 ? -MIN_VY : MIN_VY;
     const newSpeed = Math.hypot(ball.vx, ball.vy);
-    ball.vx = (ball.vx / newSpeed) * BALL_SPEED;
-    ball.vy = (ball.vy / newSpeed) * BALL_SPEED;
+    ball.vx = (ball.vx / newSpeed) * target;
+    ball.vy = (ball.vy / newSpeed) * target;
   }
 }
 
@@ -201,7 +228,7 @@ function checkBallOut() {
 
 function checkVictory() {
   if (blocks.every(b => !b.alive)) {
-    state.screen = 'victory';
+    state.screen = currentLevel < 2 ? 'level-complete' : 'victory';
   }
 }
 
@@ -229,29 +256,61 @@ function render() {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-  if (state.screen === 'title')    renderTitle();
-  if (state.screen === 'playing')  renderPlaying();
-  if (state.screen === 'gameover') renderGameOver();
-  if (state.screen === 'victory')  renderVictory();
+  if (state.screen === 'title')          renderTitle();
+  if (state.screen === 'playing')        renderPlaying();
+  if (state.screen === 'gameover')       renderGameOver();
+  if (state.screen === 'victory')        renderVictory();
+  if (state.screen === 'level-complete') renderLevelComplete();
 }
 
-// --- Pantalla de Victoria ---
+// --- Pantalla de Nivel Completado ---
+function renderLevelComplete() {
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#ff0';
+  ctx.font = 'bold 44px monospace';
+  ctx.fillText(`¡Nivel ${currentLevel + 1}`, CANVAS_W / 2, CANVAS_H / 2 - 70);
+  ctx.fillText('completado!', CANVAS_W / 2, CANVAS_H / 2 - 20);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '20px monospace';
+  ctx.fillText(`Puntaje: ${state.score}`, CANVAS_W / 2, CANVAS_H / 2 + 30);
+
+  const bw = 200, bh = 44;
+  const bx = CANVAS_W / 2 - bw / 2;
+  const by = CANVAS_H / 2 + 65;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText('Continuar', CANVAS_W / 2, by + 29);
+}
+
+// --- Pantalla de Victoria final (completar los 3 niveles) ---
 function renderVictory() {
   ctx.textAlign = 'center';
 
-  ctx.fillStyle = '#0f0';
-  ctx.font = 'bold 56px monospace';
-  ctx.fillText('¡VICTORIA!', CANVAS_W / 2, CANVAS_H / 2 - 60);
+  // Título destacado en dorado
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 42px monospace';
+  ctx.fillText('¡JUEGO', CANVAS_W / 2, CANVAS_H / 2 - 100);
+  ctx.fillText('COMPLETADO!', CANVAS_W / 2, CANVAS_H / 2 - 52);
 
+  // Subtítulo
   ctx.fillStyle = '#fff';
-  ctx.font = '22px monospace';
-  ctx.fillText(`Puntaje: ${state.score}`, CANVAS_W / 2, CANVAS_H / 2);
+  ctx.font = '18px monospace';
+  ctx.fillText('Superaste los 3 niveles', CANVAS_W / 2, CANVAS_H / 2 - 10);
+
+  // Puntaje final resaltado
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 24px monospace';
+  ctx.fillText(`Puntaje final: ${state.score}`, CANVAS_W / 2, CANVAS_H / 2 + 30);
 
   // Botón Jugar de nuevo
-  const bw = 220, bh = 44;
+  const bw = 240, bh = 44;
   const bx = CANVAS_W / 2 - bw / 2;
-  const by = CANVAS_H / 2 + 40;
-  ctx.fillStyle = '#fff';
+  const by = CANVAS_H / 2 + 70;
+  ctx.fillStyle = '#ffd700';
   ctx.fillRect(bx, by, bw, bh);
   ctx.fillStyle = '#000';
   ctx.font = 'bold 20px monospace';
@@ -323,17 +382,53 @@ function renderTitle() {
 
 // --- Inputs para pantalla de título ---
 function startGame() {
-  state.screen = 'playing';
-  state.score  = 0;
-  state.lives  = 3;
-  explosions   = [];
+  state.screen    = 'playing';
+  state.score     = 0;
+  state.lives     = 3;
+  explosions      = [];
+  currentLevel    = 0;
+  blocksDestroyed = 0;
   initPaddle();
-  initBlocks();
+  loadLevel(0);
   initBall();
+}
+
+function startNextLevel() {
+  currentLevel    += 1;
+  blocksDestroyed  = 0;
+  explosions       = [];
+  initPaddle();
+  loadLevel(currentLevel);
+  initBall();
+  state.screen = 'playing';
+}
+
+async function initAudio() {
+  if (audioCtx !== null) return; // ya inicializado
+  try {
+    audioCtx = new AudioContext();
+    const [bufBounce, bufBreak] = await Promise.all([
+      fetch('assets/sounds/ball-bounce.mp3').then(r => r.arrayBuffer()).then(b => audioCtx.decodeAudioData(b)),
+      fetch('assets/sounds/break-sound.mp3').then(r => r.arrayBuffer()).then(b => audioCtx.decodeAudioData(b)),
+    ]);
+    sounds.bounce = bufBounce;
+    sounds.break  = bufBreak;
+  } catch (err) {
+    console.warn('Audio no disponible:', err);
+  }
+}
+
+function playSound(buffer) {
+  if (!audioCtx || !buffer) return;
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audioCtx.destination);
+  source.start();
 }
 
 function onTitleInput() {
   if (state.screen !== 'title') return;
+  initAudio();
   startGame();
 }
 
@@ -347,6 +442,7 @@ document.addEventListener('keydown', e => {
 
 canvas.addEventListener('click', () => {
   if (state.screen === 'gameover' || state.screen === 'victory') startGame();
+  if (state.screen === 'level-complete') startNextLevel();
 });
 
 // --- Mouse: mover paddle ---
