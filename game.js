@@ -9,6 +9,10 @@ const BLOCK_W        = 40;
 const BLOCK_H        = 20;
 const POINTS_PER_BLOCK = 10;
 
+const BLOCK_COLORS = ['gray', 'red', 'yellow', 'cyan', 'magenta', 'hotpink', 'green'];
+const BLOCK_OFFSET_X = (CANVAS_W - BLOCK_COLS * BLOCK_W) / 2;  // centrado horizontal
+const BLOCK_OFFSET_Y = 60;                                       // margen superior
+
 // --- Canvas ---
 const canvas = document.getElementById('gameCanvas');
 canvas.width  = CANVAS_W;
@@ -58,6 +62,23 @@ function initPaddle() {
     width: PADDLE_W,
     height: PADDLE_H,
   };
+}
+
+function initBlocks() {
+  blocks = [];
+  for (let row = 0; row < BLOCK_ROWS; row++) {
+    const color = BLOCK_COLORS[row];
+    for (let col = 0; col < BLOCK_COLS; col++) {
+      blocks.push({
+        x:      BLOCK_OFFSET_X + col * BLOCK_W,
+        y:      BLOCK_OFFSET_Y + row * BLOCK_H,
+        width:  BLOCK_W,
+        height: BLOCK_H,
+        color,
+        alive:  true,
+      });
+    }
+  }
 }
 
 function initBall() {
@@ -114,6 +135,9 @@ function render() {
 }
 
 function renderPlaying() {
+  for (const b of blocks) {
+    if (b.alive) drawSprite(ctx, 'block_' + b.color, b.x, b.y, b.width, b.height);
+  }
   drawSprite(ctx, 'paddle', paddle.x, paddle.y, paddle.width, paddle.height);
   drawSprite(ctx, 'ball',
     ball.x - ball.radius, ball.y - ball.radius,
@@ -138,6 +162,7 @@ function startGame() {
   state.score  = 0;
   state.lives  = 3;
   initPaddle();
+  initBlocks();
   initBall();
 }
 
