@@ -22,9 +22,18 @@ let state = {
   lives: 3,
 };
 
+const PADDLE_W = 80;
+const PADDLE_H = 16;
+const PADDLE_Y = CANVAS_H - 40;
+
 let ball   = {};
 let paddle = {};
 let blocks = [];
+
+// --- Teclado ---
+const keys = {};
+document.addEventListener('keydown', e => { keys[e.key] = true; });
+document.addEventListener('keyup',   e => { keys[e.key] = false; });
 
 // --- Loop principal ---
 let lastTime = null;
@@ -40,15 +49,37 @@ function loop(timestamp) {
   requestAnimationFrame(loop);
 }
 
+function initPaddle() {
+  paddle = {
+    x: CANVAS_W / 2 - PADDLE_W / 2,
+    y: PADDLE_Y,
+    width: PADDLE_W,
+    height: PADDLE_H,
+  };
+}
+
+function updatePaddle(dt) {
+  if (keys['ArrowLeft'])  paddle.x -= PADDLE_SPEED * dt;
+  if (keys['ArrowRight']) paddle.x += PADDLE_SPEED * dt;
+  paddle.x = Math.max(0, Math.min(CANVAS_W - paddle.width, paddle.x));
+}
+
 function update(dt) {
-  // lógica por pantalla — se irá completando en pasos siguientes
+  if (state.screen === 'playing') {
+    updatePaddle(dt);
+  }
 }
 
 function render() {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-  if (state.screen === 'title')    renderTitle();
+  if (state.screen === 'title')   renderTitle();
+  if (state.screen === 'playing') renderPlaying();
+}
+
+function renderPlaying() {
+  drawSprite(ctx, 'paddle', paddle.x, paddle.y, paddle.width, paddle.height);
 }
 
 // --- Pantalla de título ---
@@ -64,13 +95,28 @@ function renderTitle() {
 }
 
 // --- Inputs para pantalla de título ---
+function startGame() {
+  state.screen = 'playing';
+  state.score  = 0;
+  state.lives  = 3;
+  initPaddle();
+}
+
 function onTitleInput() {
   if (state.screen !== 'title') return;
-  state.screen = 'playing';
+  startGame();
 }
 
 canvas.addEventListener('click', onTitleInput);
 document.addEventListener('keydown', onTitleInput);
+
+// --- Mouse: mover paddle ---
+canvas.addEventListener('mousemove', e => {
+  if (state.screen !== 'playing') return;
+  const rect = canvas.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  paddle.x = Math.max(0, Math.min(CANVAS_W - paddle.width, mouseX - paddle.width / 2));
+});
 
 // --- Arranque ---
 loadSpritesheet(() => {
