@@ -33,9 +33,10 @@ const MIN_VY   = BALL_SPEED * 0.3; // evita trayectorias casi horizontales
 
 const BALL_RADIUS = 8;
 
-let ball   = {};
-let paddle = {};
-let blocks = [];
+let ball       = {};
+let paddle     = {};
+let blocks     = [];
+let explosions = [];
 
 // --- Teclado ---
 const keys = {};
@@ -123,6 +124,7 @@ function collideBallBlocks() {
 
     b.alive = false;
     state.score += POINTS_PER_BLOCK;
+    explosions.push({ x: b.x, y: b.y, w: b.width, h: b.height, color: b.color, frame: 0, elapsed: 0 });
 
     // Determinar eje de colisión por menor solapamiento
     const overlapLeft   = (ball.x + r) - b.x;
@@ -203,6 +205,14 @@ function checkVictory() {
   }
 }
 
+function updateExplosions(dt) {
+  for (const e of explosions) {
+    e.elapsed += dt * 1000;
+    e.frame = Math.min(3, Math.floor(e.elapsed / (EXPLOSION_DURATION / 4)));
+  }
+  explosions = explosions.filter(e => e.elapsed < EXPLOSION_DURATION);
+}
+
 function update(dt) {
   if (state.screen === 'playing') {
     updatePaddle(dt);
@@ -211,6 +221,7 @@ function update(dt) {
     collideBallBlocks();
     checkBallOut();
     checkVictory();
+    updateExplosions(dt);
   }
 }
 
@@ -280,11 +291,18 @@ function renderHUD() {
   ctx.fillText(`Vidas: ${state.lives}`, CANVAS_W - 8, 20);
 }
 
+function renderExplosions() {
+  for (const e of explosions) {
+    drawFrame(ctx, EXPLOSION_FRAMES[e.color][e.frame], e.x, e.y, e.w, e.h);
+  }
+}
+
 function renderPlaying() {
   renderHUD();
   for (const b of blocks) {
     if (b.alive) drawSprite(ctx, 'block_' + b.color, b.x, b.y, b.width, b.height);
   }
+  renderExplosions();
   drawSprite(ctx, 'paddle', paddle.x, paddle.y, paddle.width, paddle.height);
   drawSprite(ctx, 'ball',
     ball.x - ball.radius, ball.y - ball.radius,
@@ -308,6 +326,7 @@ function startGame() {
   state.screen = 'playing';
   state.score  = 0;
   state.lives  = 3;
+  explosions   = [];
   initPaddle();
   initBlocks();
   initBall();
