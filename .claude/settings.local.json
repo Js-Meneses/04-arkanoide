@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem *)",
+      "Bash(powershell -c \"Get-ChildItem -Recurse -Force | select-object Name, Length, LastWriteTime | Format-Table -AutoSize\")",
+      "Bash(powershell -c \"if \\(Test-Path './specs'\\) { ls -R './specs' } else { 'specs directory does not exist' }\")",
+      "Bash(powershell -c \"if \\(Test-Path './src'\\) { ls -R './src' } else { 'src directory does not exist' }\")"
+    ]
+  }
+}
