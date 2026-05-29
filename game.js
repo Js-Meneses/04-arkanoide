@@ -26,6 +26,8 @@ const PADDLE_W = 80;
 const PADDLE_H = 16;
 const PADDLE_Y = CANVAS_H - 40;
 
+const BALL_RADIUS = 8;
+
 let ball   = {};
 let paddle = {};
 let blocks = [];
@@ -56,6 +58,38 @@ function initPaddle() {
     width: PADDLE_W,
     height: PADDLE_H,
   };
+}
+
+function initBall() {
+  // Ángulo entre -45° y 45° hacia arriba desde el centro
+  const angle = (Math.random() * 90 - 45) * (Math.PI / 180);
+  ball = {
+    x:  CANVAS_W / 2,
+    y:  PADDLE_Y - BALL_RADIUS - 2,
+    vx: BALL_SPEED * Math.sin(angle),
+    vy: -BALL_SPEED * Math.cos(angle),
+    radius: BALL_RADIUS,
+  };
+}
+
+function updateBall(dt) {
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+
+  // Rebote pared izquierda / derecha
+  if (ball.x - ball.radius < 0) {
+    ball.x = ball.radius;
+    ball.vx = Math.abs(ball.vx);
+  } else if (ball.x + ball.radius > CANVAS_W) {
+    ball.x = CANVAS_W - ball.radius;
+    ball.vx = -Math.abs(ball.vx);
+  }
+
+  // Rebote techo
+  if (ball.y - ball.radius < 0) {
+    ball.y = ball.radius;
+    ball.vy = Math.abs(ball.vy);
+  }
 }
 
 function updatePaddle(dt) {
