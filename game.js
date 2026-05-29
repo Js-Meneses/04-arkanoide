@@ -250,7 +250,18 @@ function renderGameOver() {
   ctx.fillText('Reintentar', CANVAS_W / 2, by + 29);
 }
 
+function renderHUD() {
+  ctx.font = '16px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`Puntaje: ${state.score}`, 8, 20);
+
+  ctx.textAlign = 'right';
+  ctx.fillText(`Vidas: ${state.lives}`, CANVAS_W - 8, 20);
+}
+
 function renderPlaying() {
+  renderHUD();
   for (const b of blocks) {
     if (b.alive) drawSprite(ctx, 'block_' + b.color, b.x, b.y, b.width, b.height);
   }
